@@ -66,6 +66,15 @@ def credito(config):
             f'rel="noopener author">{nome}</a>')
 
 
+def apoio(config):
+    """Link de doação no cabeçalho, se "apoio_link" estiver em config.json."""
+    link = config.get("apoio_link", "").strip()
+    if not link.startswith("https://"):
+        return ""
+    texto = escape(config.get("apoio_texto") or "Apoie o site")
+    return f'<a class="apoio" href="{escape(link)}" target="_blank" rel="noopener">{texto}</a>'
+
+
 def moldura(config, titulo, descricao, corpo, raiz):
     return f"""<!doctype html>
 <html lang="pt-BR">
@@ -85,6 +94,7 @@ def moldura(config, titulo, descricao, corpo, raiz):
   <a class="marca" href="{raiz}index.html">{escape(config['titulo'])}</a>
   <p>{escape(config['descricao'])}</p>
   {credito(config)}
+  {apoio(config)}
   <nav aria-label="Principal"><a href="{raiz}arquivo.html">Todas as edições</a></nav>
 </header>
 {corpo}
