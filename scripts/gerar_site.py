@@ -55,6 +55,17 @@ def ler_registro(caminho):
             "resumo": so_texto(leitura.group(1)) if leitura else "", "texto": so_texto(html)}
 
 
+def credito(config):
+    """Nome do autor no cabeçalho, com link, se houver autor em config.json."""
+    if not config.get("autor"):
+        return ""
+    nome = escape(config["autor"])
+    if not config.get("autor_link"):
+        return f"<span>{nome}</span>"
+    return (f'<a href="{escape(config["autor_link"])}" target="_blank" '
+            f'rel="noopener author">{nome}</a>')
+
+
 def moldura(config, titulo, descricao, corpo, raiz):
     return f"""<!doctype html>
 <html lang="pt-BR">
@@ -73,6 +84,7 @@ def moldura(config, titulo, descricao, corpo, raiz):
 <header class="topo">
   <a class="marca" href="{raiz}index.html">{escape(config['titulo'])}</a>
   <p>{escape(config['descricao'])}</p>
+  {credito(config)}
   <nav aria-label="Principal"><a href="{raiz}arquivo.html">Todas as edições</a></nav>
 </header>
 {corpo}
