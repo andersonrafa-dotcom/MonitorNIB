@@ -1,0 +1,54 @@
+name: Publicar o Monitor NIB
+
+on:
+  schedule:
+    # Horários em UTC. A coleta diária começa às 18h38 de Brasília.
+    - cron: "47 22 * * *" # 19h47 em Brasília
+    - cron: "17 10 * * *" # 07h17 em Brasília, para pegar o que tiver atrasado
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Buscar registros no Google Drive
+        env:
+          GOOGLE_CREDENCIAL: ${{ secrets.GOOGLE_CREDENCIAL }}
+        run: python scripts/sincronizar.py
+      - name: Gerar o site
+        run: python scripts/gerar_site.py
+      - name: Guardar os .docx novos no repositório
+        run: |
+          git add registros
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Registros atualizados em $(TZ=America/Sao_Paulo date +%F)"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: pages
+        uses: actions/deploy-pages@v5
